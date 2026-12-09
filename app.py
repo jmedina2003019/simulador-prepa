@@ -2,7 +2,6 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-UMBRAL_KM = 5
 ROJO = "#E0352B"
 AZUL = "#1F6FEB"
 
@@ -17,9 +16,24 @@ def cargar_datos():
     return localidades, prepas
 
 
+def jovenes_lejos(localidades, radio_km):
+    """Localidades a radio_km o más de la prepa más cercana y sus jóvenes de 15 a 17."""
+    lejanas = localidades[localidades["km_prepa"] >= radio_km]
+    return lejanas, int(lejanas["jovenes_15a17"].sum())
+
+
 localidades, prepas = cargar_datos()
 
-lejanas = localidades[localidades["km_prepa"] > UMBRAL_KM]
+radio_km = st.slider(
+    "Una prepa queda lejos a partir de (km)", min_value=1, max_value=20, value=5
+)
+
+lejanas, total_jovenes = jovenes_lejos(localidades, radio_km)
+
+col1, col2, col3 = st.columns(3)
+col1.metric(f"Jóvenes de 15 a 17 que viven a {radio_km} km o más", f"{total_jovenes:,}")
+col2.metric("Localidades lejos", f"{len(lejanas):,}")
+col3.metric("Preparatorias", f"{len(prepas):,}")
 
 puntos_lejanas = pd.DataFrame(
     {
@@ -39,13 +53,8 @@ puntos_prepas = pd.DataFrame(
 )
 puntos = pd.concat([puntos_lejanas, puntos_prepas], ignore_index=True)
 
-col1, col2, col3 = st.columns(3)
-col1.metric(f"Localidades a más de {UMBRAL_KM} km", f"{len(lejanas):,}")
-col2.metric("Jóvenes de 15 a 17 en ellas", f"{int(lejanas['jovenes_15a17'].sum()):,}")
-col3.metric("Preparatorias", f"{len(prepas):,}")
-
 st.markdown(
-    f"🔴 Localidades a más de {UMBRAL_KM} km de una preparatoria "
+    f"🔴 Localidades a {radio_km} km o más de una preparatoria "
     "(más grande = más jóvenes de 15 a 17) · 🔵 Preparatorias"
 )
 st.map(puntos, latitude="lat", longitude="lon", color="color", size="tamano")
